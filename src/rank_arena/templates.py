@@ -41,6 +41,7 @@ BASE = r"""<!doctype html>
       <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     </button>
     {% if is_admin %}
+      <a class="btn ghost" href="/admin/password">{{ t('change_password') }}</a>
       <form method="post" action="/logout"><button class="btn ghost" type="submit">{{ t('logout') }}</button></form>
     {% else %}
       <a class="btn ghost" href="/login">{{ t('login') }}</a>
@@ -403,6 +404,27 @@ LOGIN = r"""{% extends "base.html" %}
 {% endblock %}
 """
 
+PASSWORD = r"""{% extends "base.html" %}
+{% block title %}{{ t('change_password') }}{% endblock %}
+{% block content %}
+<div class="narrow small-w">
+  <section class="card">
+    <h1>{{ t('set_password') if first else t('change_password') }}</h1>
+    {% if first %}<p class="muted">{{ t('first_login_hint') }}</p>{% endif %}
+    {% if error %}<p class="neg-text" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/admin/password" class="form">
+      <input type="hidden" name="first" value="{{ '1' if first else '0' }}">
+      <label for="np1">{{ t('new_password') }}</label>
+      <input id="np1" name="new_password" type="password" minlength="8" autocomplete="new-password" required autofocus>
+      <label for="np2">{{ t('confirm_password') }}</label>
+      <input id="np2" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="btn primary" type="submit">{{ t('save') }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+"""
+
 NOT_FOUND = r"""{% extends "base.html" %}
 {% block title %}404{% endblock %}
 {% block content %}
@@ -418,5 +440,6 @@ TEMPLATES = {
     "competition.html": COMPETITION,
     "history.html": HISTORY,
     "login.html": LOGIN,
+    "password.html": PASSWORD,
     "404.html": NOT_FOUND,
 }

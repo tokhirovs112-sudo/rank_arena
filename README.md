@@ -18,7 +18,12 @@ A LeetCode-style rank website: leaderboard, rank-based competitions, adding rank
 | 5 | Penalty: subtract rank (rank never goes below 0) | `/` side panel (admin) |
 | + | Rank log: every award, prize and penalty with its reason | `/history` |
 
-Only the admin can change data. The admin logs in at `/login` with `ADMIN_PASSWORD`.
+Only the admin can change data.
+
+**Admin login:** log in at `/login` with the one-time password. It works once; the site then asks you to set your own
+admin password (stored as a PBKDF2 hash in D1). Change it any time via **Change password** in the top bar.
+Lost it? Put a new one-time password hash into the `settings` table (key `one_time_password_hash`), or set the
+optional `ADMIN_PASSWORD` secret as a fallback.
 
 ## Deploy (GitHub Actions → Cloudflare)
 
@@ -29,7 +34,7 @@ Add these **repository secrets** (GitHub → Settings → Secrets and variables 
 |--------|-------|
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → *Create token* → template **Edit Cloudflare Workers**, then add the permission **Account → D1 → Edit** |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → *Account ID* (right side) |
-| `ADMIN_PASSWORD` | The password you will use to log in as admin |
+| `ADMIN_PASSWORD` | *Optional* fallback admin password |
 | `SECRET_KEY` | Any long random string (signs the login cookie) |
 
 Then run the workflow (Actions → *Test and deploy to Cloudflare* → *Run workflow*). The site will be at

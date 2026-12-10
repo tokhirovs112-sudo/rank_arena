@@ -40,3 +40,29 @@ def check_password(expected: str, given: str) -> bool:
     if not expected:
         return False
     return hmac.compare_digest(expected.encode(), (given or "").encode())
+
+
+# ---- stored password hashes (admin password + one-time password live in D1)
+
+PBKDF2_ITERATIONS = 20_000  # kept modest: Workers have a small CPU budget per request
+
+
+def hash_password(password: str, salt: bytes | None = None, iterations: int = PBKDF2_ITERATIONS) -> str:
+    import os
+
+    salt = salt or os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
+    return f"pbkdf2${iterations}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(stored: str | None, given: str) -> bool:
+    if not stored or not given:
+        return False
+    try:
+        scheme, iterations, salt_hex, digest_hex = stored.split("$")
+        if scheme != "pbkdf2":
+            return False
+        digest = hashlib.pbkdf2_hmac("sha256", given.encode(), bytes.fromhex(salt_hex), int(iterations))
+    except ValueError:
+        return False
+    return hmac.compare_digest(digest.hex(), digest_hex)

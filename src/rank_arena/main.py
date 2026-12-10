@@ -164,6 +164,19 @@ async def apply_rank_change(db, participant_id: int, delta: int, kind: str, reas
     return delta
 
 
+async def get_setting(db, key: str) -> str:
+    row = await db.first("SELECT value FROM settings WHERE key = ?", key)
+    return row["value"] if row else ""
+
+
+async def set_setting(db, key: str, value: str) -> None:
+    await db.run(
+        "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now')) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        key, value,
+    )
+
+
 # ---------------------------------------------------------------- app
 
 def create_app(local_db=None) -> FastAPI:
@@ -300,19 +313,58 @@ def create_app(local_db=None) -> FastAPI:
     @app.post("/login")
     async def login(request: Request):
         t = translator(get_lang(request))
+        db = get_db(request)
         form = await read_form(request)
-        expected = _env_value(request, "ADMIN_PASSWORD")
+        given = form.get("password", "")
         secret = _env_value(request, "SECRET_KEY")
-        if not expected or not secret:
+        stored = await get_setting(db, "admin_password_hash")
+        one_time = await get_setting(db, "one_time_password_hash")
+        env_password = _env_value(request, "ADMIN_PASSWORD")
+        if not secret or not (stored or one_time or env_password):
             return render(request, "login.html", section="", error=t("not_configured"), status_code=500)
-        if not auth.check_password(expected, form.get("password", "")):
+
+        next_path = "/"
+        if stored and auth.verify_password(stored, given):
+            pass
+        elif one_time and auth.verify_password(one_time, given):
+            # single use: burn it, then make the admin choose a real password
+            await db.run("DELETE FROM settings WHERE key = 'one_time_password_hash'")
+            next_path = "/admin/password?first=1"
+        elif env_password and auth.check_password(env_password, given):
+            pass
+        else:
             return render(request, "login.html", section="", error=t("wrong_password"), status_code=401)
-        resp = RedirectResponse("/", status_code=303)
+
+        resp = RedirectResponse(next_path, status_code=303)
         resp.set_cookie(
             auth.COOKIE_NAME, auth.make_token(secret), max_age=auth.SESSION_SECONDS,
             httponly=True, samesite="lax", secure=request.url.scheme == "https",
         )
         return resp
+
+    @app.get("/admin/password", response_class=HTMLResponse)
+    async def password_page(request: Request):
+        if not is_admin(request):
+            return RedirectResponse("/login", status_code=303)
+        return render(request, "password.html", section="", error="", first=request.query_params.get("first") == "1")
+
+    @app.post("/admin/password")
+    async def change_password(request: Request):
+        if not is_admin(request):
+            return RedirectResponse("/login", status_code=303)
+        t = translator(get_lang(request))
+        form = await read_form(request)
+        new, confirm = form.get("new_password", ""), form.get("confirm_password", "")
+        first = form.get("first") == "1"
+        error = ""
+        if len(new) < 8:
+            error = t("err_pw_short")
+        elif new != confirm:
+            error = t("err_pw_match")
+        if error:
+            return render(request, "password.html", section="", error=error, first=first, status_code=400)
+        await set_setting(get_db(request), "admin_password_hash", auth.hash_password(new))
+        return redirect("/", msg="pw_changed")
 
     @app.post("/logout")
     async def logout():

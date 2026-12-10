@@ -140,3 +140,42 @@ def test_token():
     assert not auth.verify_token("other", tok, now=1001)
     assert not auth.verify_token("k", tok, now=1000 + auth.SESSION_SECONDS + 1)
     assert not auth.verify_token("k", tok.replace("admin", "admim"), now=1001)
+
+
+def test_one_time_password_then_own_password(db, monkeypatch):
+    import asyncio
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    monkeypatch.setenv("SECRET_KEY", "test-key")
+    asyncio.run(db.run("INSERT INTO settings (key, value) VALUES ('one_time_password_hash', ?)",
+                       auth.hash_password("otp-123456")))
+    c = TestClient(create_app(local_db=db))
+
+    r = c.post("/login", data={"password": "otp-123456"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin/password?first=1"
+    # the one-time password is burned
+    assert db._conn.execute("SELECT COUNT(*) FROM settings WHERE key='one_time_password_hash'").fetchone()[0] == 0
+    assert TestClient(create_app(local_db=db)).post("/login", data={"password": "otp-123456"}, follow_redirects=False).status_code != 303
+
+    assert c.post("/admin/password", data={"new_password": "short", "confirm_password": "short"}).status_code == 400
+    assert c.post("/admin/password", data={"new_password": "longenough1", "confirm_password": "different1"}).status_code == 400
+    r = c.post("/admin/password", data={"new_password": "longenough1", "confirm_password": "longenough1"}, follow_redirects=False)
+    assert "msg=pw_changed" in r.headers["location"]
+
+    fresh = TestClient(create_app(local_db=db))
+    assert fresh.post("/login", data={"password": "wrong-pass"}).status_code == 401
+    r = fresh.post("/login", data={"password": "longenough1"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def test_password_page_requires_login(client):
+    r = client.get("/admin/password", follow_redirects=False)
+    assert r.headers["location"] == "/login"
+    r = client.post("/admin/password", data={"new_password": "x" * 10, "confirm_password": "x" * 10}, follow_redirects=False)
+    assert r.headers["location"] == "/login"
+
+
+def test_password_hash_roundtrip():
+    h = auth.hash_password("hello-world")
+    assert auth.verify_password(h, "hello-world")
+    assert not auth.verify_password(h, "hello-worle")
+    assert not auth.verify_password("garbage", "x")

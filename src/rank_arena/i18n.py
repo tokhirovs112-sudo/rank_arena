@@ -124,6 +124,18 @@ _T: dict[str, dict[str, str]] = {
         "en": "Admin password is not configured (ADMIN_PASSWORD).",
     },
 
+    "change_password": {"uz": "Parolni o'zgartirish", "ru": "Сменить пароль", "en": "Change password"},
+    "set_password": {"uz": "Yangi parol o'rnatish", "ru": "Установить новый пароль", "en": "Set a new password"},
+    "first_login_hint": {
+        "uz": "Bir martalik parol ishlatildi va endi ishlamaydi. O'zingizning admin parolingizni o'rnating.",
+        "ru": "Одноразовый пароль использован и больше не работает. Установите свой пароль администратора.",
+        "en": "The one-time password has been used and no longer works. Set your own admin password.",
+    },
+    "new_password": {"uz": "Yangi parol (kamida 8 belgi)", "ru": "Новый пароль (мин. 8 символов)", "en": "New password (at least 8 characters)"},
+    "confirm_password": {"uz": "Parolni takrorlang", "ru": "Повторите пароль", "en": "Repeat password"},
+    "err_pw_short": {"uz": "Parol kamida 8 belgidan iborat bo'lishi kerak.", "ru": "Пароль должен быть не короче 8 символов.", "en": "Password must be at least 8 characters."},
+    "err_pw_match": {"uz": "Parollar mos kelmadi.", "ru": "Пароли не совпадают.", "en": "Passwords do not match."},
+    "pw_changed": {"uz": "Parol saqlandi.", "ru": "Пароль сохранён.", "en": "Password saved."},
     "msg_saved": {"uz": "Saqlandi.", "ru": "Сохранено.", "en": "Saved."},
     "err_name": {"uz": "Ism kiritilmagan.", "ru": "Не указано имя.", "en": "Name is required."},
     "err_points": {"uz": "Ball musbat son bo'lishi kerak.", "ru": "Очки должны быть положительным числом.", "en": "Points must be a positive number."},
