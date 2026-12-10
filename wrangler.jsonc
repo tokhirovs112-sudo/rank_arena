@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rank-arena",
+  "main": "src/worker.py",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["python_workers"],
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rank-arena-db",
+      "database_id": "dec1ca8a-0f87-49d2-b42d-7c35f4e2de2f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,25 @@
+[project]
+name = "rank-arena"
+version = "0.1.0"
+description = "Leaderboard, rank-based competitions, rank awards and penalties — on Cloudflare Python Workers."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi",
+    "jinja2",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]
+# Only for running locally (python dev.py) and for tests — not shipped to Cloudflare.
+test = [
+    "uvicorn",
+    "httpx",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
